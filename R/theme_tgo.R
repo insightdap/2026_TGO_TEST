@@ -30,7 +30,10 @@ tgo_semaforo_colores <- c(
 
 #' Color hex para una banda de semáforo ("rojo"/"naranja"/"amarillo"/"verde")
 tgo_color_semaforo <- function(banda) {
-  unname(tgo_semaforo_colores[as.character(banda)])
+  col <- unname(tgo_semaforo_colores[as.character(banda)])
+  # Sin semáforo (NA): blanco, para que hchart no falle
+  col[is.na(col)] <- "#FFFFFF"
+  col
 }
 
 # --- Tema ggplot2 ------------------------------------------------------------
@@ -52,7 +55,9 @@ theme_tgo <- function(base_size = 12) {
 hc_theme_tgo <- function() {
   hc_theme(
     colors = tgo_paleta_categorica,
-    chart = list(style = list(fontFamily = "Segoe UI")),
+    chart = list(style = list(fontFamily = "Segoe UI"),
+                 backgroundColor = "#FFF",
+                 zoomType = "x"),
     title = list(style = list(color = tgo_colors[["navy"]], fontWeight = "bold")),
     subtitle = list(style = list(color = tgo_colors[["dark_gray"]])),
     xAxis = list(
@@ -63,6 +68,7 @@ hc_theme_tgo <- function() {
     ),
     yAxis = list(
       gridLineColor = tgo_colors[["gray"]],
+      gridLineDashStyle = "dot",
       labels = list(style = list(color = tgo_colors[["dark_gray"]])),
       title = list(style = list(color = tgo_colors[["dark_gray"]]))
     ),
@@ -90,3 +96,46 @@ reactable_theme_tgo <- function() {
 }
 
 options(reactable.theme = reactable_theme_tgo())
+
+
+# --- Gauge tipo velocímetro con bandas de semáforo -----------------------------
+#' @param valor % alto (0-100); @param etiqueta nombre de la dimensión
+#' @param breaks lista de compute_semaforo_breaks()
+hc_gauge_semaforo <- function(valor, etiqueta, breaks = breaks_semaforo,
+                              colores = tgo_semaforo_colores) {
+  cortes <- c(0, breaks$naranja, breaks$amarillo, breaks$verde, 100)
+  bandas <- lapply(1:4, \(i) list(
+    from = cortes[i], to = cortes[i + 1],
+    color = unname(colores[i]), thickness = "30%"
+  ))
+
+  highchart() |>
+    hc_add_theme(hc_theme_tgo()) |>
+    hc_chart(type = "gauge", marginTop = 0, marginBottom = 0, spacing = c(0, 0, 0, 0)) |>
+    hc_pane(
+      startAngle = -90, endAngle = 90, background = NULL,
+      center = c("50%", "75%"), size = "110%"
+    ) |>
+    hc_yAxis(
+      min = 0, max = 100,
+      plotBands = bandas,
+      tickPositions = c(0, 50, 100),
+      tickLength = 0, minorTickLength = 0,
+      labels = list(distance = 15, format = "{value}%", style = list(fontSize = "9px"))
+    ) |>
+    hc_add_series(
+      name = etiqueta, data = list(round(valor, 0)),
+      dial = list(radius = "80%", baseWidth = 8, rearLength = 0,
+                  backgroundColor = tgo_colors[["navy"]]),
+      pivot = list(radius = 6, backgroundColor = tgo_colors[["navy"]]),
+      dataLabels = list(
+        useHTML = TRUE, borderWidth = 0, y = 25,
+        format = paste0(
+          "<div style='text-align:center;'>",
+          "<span style='font-size:26px;font-weight:600;'>{y}%</span><br>",
+          "<span style='font-size:14px;color:#666;'>", etiqueta, "</span></div>"
+        )
+      )
+    ) |>
+    hc_tooltip(enabled = FALSE)
+}

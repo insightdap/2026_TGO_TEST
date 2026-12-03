@@ -34,6 +34,12 @@ build_respuestas_long <- function(respuestas, base_personas, modelo) {
     mutate(
       # Regla de negocio: los vacíos se recodifican a 0 y se excluyen del denominador
       nps_question = replace_na(nps_question,0),
+      dem_nps = case_when(
+        nps_question >= 9 ~ "Promotores",
+        nps_question >= 7 ~ "Pasivos",
+        nps_question >= 1 ~ "Detractores",
+        TRUE ~ "Sin responder"
+      ),
       valor = if_else(is.na(valor_raw), 0, valor_raw),
       respondida = valor > 0,
       banda = case_when(
@@ -43,6 +49,12 @@ build_respuestas_long <- function(respuestas, base_personas, modelo) {
         valor >= 4   ~ "alto"
       )
     )
+}
+
+#' Vacíos / NA / solo espacios en una variable de segmentación -> "Sin responder"
+limpiar_grupo <- function(x) {
+  x <- as.character(x)
+  if_else(is.na(x) | str_trim(x) == "", "Sin responder", x)
 }
 
 #' % de respuestas válidas (>0) que caen en la banda "alto" (4-5)
@@ -138,6 +150,8 @@ resumir_nps <- function(data, group_vars = character(0)) {
       pct_detractores = pct_detractores(nps_question),
       pct_pasivos = pct_pasivos(nps_question),
       pct_promotores = pct_promotores(nps_question),
+      # Misma convención que nps_score global: porcentajes redondeados antes de restar
+      nps_score = round(pct_promotores, 0) - round(pct_detractores, 0),
       .groups = "drop"
     )
 }
