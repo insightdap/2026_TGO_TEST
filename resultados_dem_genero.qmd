@@ -1,0 +1,393 @@
+---
+title: "Género"
+format:
+  html:
+    page-layout: full
+    
+params: 
+  demo: "dem_genero"
+    
+execute:
+  echo: false
+---
+
+```{r}
+#| label: setup
+#| include: false
+
+library(dplyr)
+library(tidyr)
+library(purrr)
+library(forcats)
+library(stringr)
+library(arrow)
+library(highcharter)
+library(reactable)
+library(reactablefmtr)
+library(bslib)
+library(bsicons)
+
+source("R/theme_tgo.R")
+source("scripts/actualizar_metricas.R")
+
+fmt_pct <- function(x, digits = 0) paste0(format(round(x, digits), nsmall = digits), "%")
+
+niveles_seg <- niveles_demo |>
+  filter(segmento == params$demo) |>
+  arrange(orden) |>
+  pull(nivel)
+
+global_segmento <- resultados_segmento |>
+  filter(nivel == "global", segmento == params$demo) |>
+  mutate(
+    color = tgo_color_semaforo(semaforo),
+    grupo = factor(grupo, levels = niveles_seg)
+  ) |>
+  arrange(grupo)
+
+
+dimension_segmento <- resultados_segmento |> 
+  filter(nivel == "dimension", segmento == params$demo) |>   
+  mutate(
+    color = tgo_color_semaforo(semaforo),
+    grupo = factor(grupo, levels = niveles_seg)
+  ) |>
+  arrange(grupo)
+  
+factor_segmento <- resultados_segmento |> 
+  filter(nivel == "factor", segmento == params$demo) |>
+  mutate(
+    color = tgo_color_semaforo(semaforo),
+    grupo = factor(grupo, levels = niveles_seg)
+  ) |>
+  arrange(grupo)
+
+pregunta_segmento <- resultados_segmento |> 
+  filter(nivel == "pregunta", segmento == params$demo) |>
+  mutate(
+    color = tgo_color_semaforo(semaforo),
+    grupo = factor(grupo, levels = niveles_seg)
+  ) |>
+  arrange(grupo,orden_reporte) 
+
+nps_dem <- nps_segmento |>
+  filter(segmento == params$demo) |> 
+  mutate(
+    grupo = factor(grupo, levels = niveles_seg)
+  ) |>
+  arrange(grupo)
+  
+
+n_segmento <- resultados_segmento |> 
+  filter(nivel == "global", segmento == params$demo) |> 
+  mutate(grupo = factor(grupo, levels = niveles_seg)) |>
+  arrange(grupo) |> 
+  select(grupo, n = n_validas)
+
+
+
+```
+
+## Distribución de respuestas
+
+```{r}
+#| label: pictograma-n
+
+# Pictograma: 1 icono = 1% de las respuestas válidas
+pictograma_n <- function(data, colores = NULL, icono = "person-fill", cols = 10) {
+  d <- data |> mutate(pct = n / sum(n) * 100, n_ico = round(pct))
+  colores <- colores %||% setNames(
+    c("#7B2CBF", "#00A6A6", "#F2A900", "#0E41CC", "#6C757D","#252036","#CC0E0E")[seq_len(nrow(d))], d$grupo
+  )
+
+  bloques <- pmap(d, function(grupo, n, pct, n_ico) {
+    col <- unname(colores[grupo])
+    iconos <- map(seq_len(n_ico), \(i) bs_icon(icono, size = "1.4rem", color = col))
+    htmltools::div(
+      # Ancho fijo = ancho de la grilla; evita solapes y permite el wrap
+      style = sprintf("flex: 0 0 auto; width: calc(%d * 1.4rem + %d * 6px);", cols, cols - 1),
+      htmltools::div(
+        style = sprintf("display:grid; grid-template-columns:repeat(%d, 1.4rem); gap:6px; justify-content:start;", cols),
+        iconos
+      ),
+      htmltools::div(
+        style = sprintf("color:%s; font-weight:600; text-align:center; margin-top:12px;", col),
+        sprintf("%s%% %s", round(pct), grupo),
+        htmltools::tags$small(style = "display:block; font-weight:400;", sprintf("n = %s", format(n, big.mark = ",")))
+      )
+    )
+  })
+
+  htmltools::div(style = "display:flex; gap:24px 40px; flex-wrap:wrap; align-items:flex-start; justify-content:space-around; padding:1rem;", bloques)
+}
+
+card(
+  card_header("Distribución de respuestas (1 icono = 1%)"),
+  card_body(pictograma_n(n_segmento))
+)
+```
+
+## Resultado Global y Dimensión
+
+```{r}
+#| label: global-dimensiones
+
+# Bandas del semáforo según cortes globales
+bandas <- tibble::tibble(
+  from  = c(0, breaks_semaforo$naranja, breaks_semaforo$amarillo, breaks_semaforo$verde),
+  to    = c(breaks_semaforo$naranja, breaks_semaforo$amarillo, breaks_semaforo$verde, 100),
+  color = scales::alpha(tgo_color_semaforo(c("rojo", "naranja", "amarillo", "verde")), 0.25)
+) |>
+  purrr::pmap(\(from, to, color) list(from = from, to = to, color = color))
+
+layout_column_wrap(
+  width = 1/2,
+  card(
+    full_screen = TRUE,
+    card_body(
+      global_segmento |>
+        hchart(type = "column", hcaes(x = grupo, y = round(pct_alto,0), color = color),
+               name = "Resultado") |>
+        hc_title(text = "Resultado global por segmento") |> 
+        hc_xAxis(title = list(text = "")) |> 
+        hc_yAxis(title = list(text = ""), max = 100, 
+             labels = list(format = "{value}%")) |>
+        hc_plotOptions(column =list(
+          dataLabels = list(enabled = TRUE, format = "{point.y:.0f}%"))) |> 
+        hc_tooltip(pointFormat = "<span style='color:{point.color}'>●</span> {series.name}: <b>{point.y:.0f}%</b>") |> 
+        hc_add_theme(hc_theme_tgo()) |>
+        hc_exporting(enabled = TRUE)
+    )
+  ),
+  card(
+    full_screen = TRUE,
+    card_body(
+      dimension_segmento |>
+        mutate(
+          pct_alto  = round(pct_alto, 1),
+          # Orden fijo de dimensiones (coincidencia por nombre, con o sin prefijo numérico)
+          dimension = {
+            ord <- c("Integrar", "Desarrollar", "Desempeñar", "Comprometer")
+            lv  <- unique(as.character(dimension))
+            lv  <- lv[order(match(sub("^[0-9. ]+", "", lv), ord))]
+            factor(as.character(dimension), levels = lv)
+          }
+        ) |>
+        arrange(dimension) |>
+        hchart(type = "bullet", hcaes(x = dimension, y = round(pct_alto,0), group = grupo)) |>
+        hc_add_dependency("modules/bullet.js") |>
+        hc_chart(inverted = TRUE) |>
+        hc_title(text = "Resultado por dimensión según segmento") |>
+        hc_colors(c("#7B2CBF", "#00A6A6", "#F2A900", "#0E41CC", "#6C757D", "#252036", "#CC0E0E")) |> 
+        hc_xAxis(title = list(text = "")) |>
+        hc_yAxis(title = list(text = ""), min = 0, max = 100,
+                 labels = list(format = "{value}%"),
+                 plotBands = bandas, gridLineWidth = 0) |>
+        hc_plotOptions(bullet = list(
+          pointPadding = 0.25, groupPadding = 0.1, borderWidth = 0,
+          targetOptions = list(enabled = FALSE),
+          dataLabels = list(enabled = TRUE, format = "{point.y:.0f}%"))) |>
+        hc_tooltip(pointFormat = "{series.name}: <b>{point.y:.0f}%</b>") |>
+        hc_add_theme(hc_theme_tgo()) |>
+        hc_exporting(enabled = TRUE)
+  ))
+)
+
+```
+
+
+
+## Resultados por factor
+
+```{r}
+#| label: chart-factor
+
+# 5 símbolos nativos + 5 SVG propios (plantillas en imag/simbolos con fill="__COLOR__")
+simbolos <- c("circle", "diamond", "square", "triangle", "triangle-down",
+              file.path("imag/simbolos", c("estrella.svg", "cruz.svg", "hexagono.svg",
+                                           "pentagono.svg", "corazon.svg")))
+grupos <- if (is.factor(factor_segmento$grupo)) {
+  levels(droplevels(factor_segmento$grupo))
+} else {
+  sort(unique(factor_segmento$grupo))
+}
+simbolos_grupo <- setNames(rep_len(simbolos, length(grupos)), grupos)
+
+# SVG como data URI para conservar el color del semáforo en cada punto
+marker_punto <- function(simbolo, color, size = 18) {
+  if (!grepl("\\.svg$", simbolo)) return(NULL)
+  svg <- gsub("__COLOR__", color, paste(readLines(simbolo, warn = FALSE), collapse = ""), fixed = TRUE)
+  list(symbol = paste0("url(data:image/svg+xml;charset=utf-8,", URLencode(svg, reserved = TRUE), ")"),
+       width = size, height = size)
+}
+
+dot_factor <- function(dim_sel) {
+  d <- factor_segmento |> filter(dimension == dim_sel)
+  orden <- d |> summarise(m = mean(pct_alto), .by = factor) |> arrange(desc(m)) |> pull(factor)
+
+  series <- map(grupos, \(g) {
+    pts <- d |>
+      filter(grupo == g) |>
+      mutate(x = match(factor, orden) - 1) |>
+      arrange(x) |>
+      pmap(\(x, pct_alto, color, ...) list(x = x, y = round(pct_alto, 0), color = color,
+                                           marker = marker_punto(simbolos_grupo[[g]], color)))
+    es_svg <- grepl("\\.svg$", simbolos_grupo[[g]])
+    list(name = g, type = "scatter", color = "#555555", data = pts,
+         marker = if (es_svg) marker_punto(simbolos_grupo[[g]], "#555555") else
+           list(symbol = simbolos_grupo[[g]], radius = 7, lineWidth = 1.5, lineColor = "#333333"))
+  })
+
+  card(
+    full_screen = TRUE,
+    height = 130 + 45 * length(orden),
+    card_header(dim_sel),
+    card_body(
+      highchart() |>
+        hc_chart(inverted = TRUE) |>
+        hc_add_series_list(series) |>
+        hc_xAxis(categories = orden, reversed = FALSE, title = list(text = ""),
+                 gridLineWidth = 1, gridLineColor = "#eeeeee") |>
+        hc_yAxis(title = list(text = ""), min = 0, max = 100,
+                 labels = list(format = "{value}%"),
+                 plotBands = bandas, gridLineWidth = 0) |>
+        hc_tooltip(
+          headerFormat = "<b>{point.key}</b><br>",
+          pointFormat = "<span style='color:{point.color}'>●</span> {series.name}: <b>{point.y:.0f}%</b>"
+        ) |>
+        hc_legend(enabled = TRUE) |>
+        hc_add_theme(hc_theme_tgo()) |>
+        hc_exporting(enabled = TRUE)
+    )
+  )
+}
+
+layout_column_wrap(
+  width = 1,
+  fill = FALSE,
+  heights_equal = "row",
+  !!!map(
+    {
+      ord <- c("Integrar", "Desarrollar", "Desempeñar", "Comprometer")
+      dims_f <- unique(as.character(factor_segmento$dimension))
+      dims_f[order(match(sub("^[0-9. ]+", "", dims_f), ord))]
+    },
+    dot_factor
+  )
+)
+
+```
+
+## Resultados por preguntas
+
+
+```{r}
+#| label: chart-preguntas
+
+preguntas <- pregunta_segmento |> distinct(pregunta, orden_reporte) |> arrange(orden_reporte) |> pull(pregunta)
+
+# Anchos de cada banda del semáforo (apilados de 0 a 100)
+bandas_stack <- tibble::tibble(
+  nombre = c("Rojo", "Naranja", "Amarillo", "Verde"),
+  ancho  = diff(c(0, breaks_semaforo$naranja, breaks_semaforo$amarillo, breaks_semaforo$verde, 100)),
+  color  = scales::alpha(tgo_color_semaforo(c("rojo", "naranja", "amarillo", "verde")), 0.45)
+)
+
+series_bandas <- bandas_stack |>
+  # Highcharts apila en orden inverso; se invierte para que el rojo quede en 0%
+  arrange(desc(row_number())) |>
+  pmap(\(nombre, ancho, color) list(
+  name = nombre, type = "bar", stack = "semaforo", color = color,
+  data = as.list(rep(ancho, length(preguntas))),
+  showInLegend = FALSE, enableMouseTracking = FALSE, pointWidth = 14, borderWidth = 0
+))
+
+colores_grupo <- setNames(
+  c("#7B2CBF", "#00A6A6", "#F2A900", "#0E41CC", "#6C757D", "#252036", "#CC0E0E")[seq_along(grupos)], grupos
+)
+
+series_puntos <- map(grupos, \(g) {
+  pts <- pregunta_segmento |>
+    filter(grupo == g) |>
+    mutate(x = match(pregunta, preguntas) - 1) |>
+    arrange(x) |>
+    pmap(\(x, pct_alto, ...) list(x = x, y = round(pct_alto, 0)))
+  list(name = g, type = "scatter", color = colores_grupo[[g]], data = pts, zIndex = 3,
+       marker = list(symbol = "circle", radius = 6, lineWidth = 1, lineColor = "#FFFFFF"))
+})
+
+card(
+  min_height = 120 + 32 * length(preguntas),
+  card_body(
+    highchart() |>
+      hc_chart(inverted = TRUE) |>
+      hc_add_series_list(c(series_bandas, series_puntos)) |>
+      hc_xAxis(categories = preguntas, reversed = TRUE, title = list(text = ""),
+               labels = list(style = list(fontSize = "11px", width = 320))) |>
+      hc_yAxis(title = list(text = ""), min = 0, max = 100,
+               labels = list(format = "{value}%"), gridLineWidth = 0) |>
+      hc_plotOptions(bar = list(stacking = "normal",
+                                borderRadius = 5)) |>
+      hc_tooltip(
+        headerFormat = "<b>{point.key}</b><br>",
+        pointFormat = "<span style='color:{point.color}'>●</span> {series.name}: <b>{point.y:.0f}%</b>"
+      ) |>
+      hc_legend(enabled = TRUE) |>
+      hc_scrollbar(enabled = TRUE) |> 
+      hc_add_theme(hc_theme_tgo()) |>
+      hc_exporting(enabled = TRUE)
+  )
+)
+
+```
+
+
+## Employee Net Promoter Score (eNPS)
+
+
+```{r}
+
+nps_dem <- nps_dem |> 
+   mutate(etiqueta = sprintf(
+       "<b>%s</b>%s<br><span style='font-size:11px;color:#666'>n=%d</span>",
+       grupo, if_else(n_validas < min_n, "*", ""), n_validas)
+     )
+
+card(
+  full_screen = TRUE,
+  card_body(
+    highchart() |>
+    hc_chart(type = "bar") |>
+    hc_add_series(name = "Detractores", data = nps_dem$pct_detractores, 
+                  color = "#d73027") |>
+    hc_add_series(name = "Pasivos", data = nps_dem$pct_pasivos,
+                  color = "#C1C41B") |>
+    hc_add_series(name = "Promotores",data = nps_dem$pct_promotores,  
+                  color = "#1a9850") |>
+    hc_add_series(data = nps_dem$nps_score, name = "eNPS",
+                  type="lollipop", color = "#EBEBEB"
+                  ) %>%
+    hc_add_dependency("modules/lollipop.js") %>%
+    hc_title(text="eNPS por Segmentos")%>%
+    hc_xAxis(title=list(text= NULL),categories = nps_dem$etiqueta)%>%
+    hc_yAxis(title = list(text = NULL), max = 100,
+             labels = list(format = "{value}%")) %>%
+    hc_plotOptions(bar=list(
+      lineWidth = 1.5,
+      stacking="normal",
+      dataLabels=list(enabled=TRUE, format = "{point.y:.0f}%")
+      ),
+      lollipop =list(
+        lineWidth = 5,
+        marker = list(radius = 6),
+        dataLabels=list(enabled=TRUE,format="{point.y:.0f}%"))
+      )%>%
+    hc_tooltip(pointFormat = "<span style='color:{point.color}'>{series.name}:</span> <b>{point.y:.0f}%</b>") %>%
+    hc_add_theme(hc_theme_tgo())%>%
+    hc_scrollbar(enabled = TRUE) |> 
+    hc_exporting(enabled=TRUE)
+  )
+)
+
+```
+

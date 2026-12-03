@@ -83,7 +83,11 @@ avance_conteo_demo <- map_dfr(segmentos_demo, function(seg) {
     filter(!is.na(.data[[seg]])) |>
     count(grupo = .data[[seg]], name = "respuestas") |>
     mutate(segmento = seg)
-})
+}) |>
+  # Grupos como factor con los niveles del catálogo (niveles_demo);
+  # segmento se mantiene como texto
+  mutate(grupo = factor(grupo, levels = unique(niveles_demo$nivel))) |>
+  arrange(match(segmento, segmentos_demo), grupo)
 
 avance_diario_demo <- map_dfr(segmentos_demo, function(seg) {
   respuestas |>
@@ -94,7 +98,10 @@ avance_diario_demo <- map_dfr(segmentos_demo, function(seg) {
     group_by(grupo) |>
     mutate(respuestas_acum = cumsum(respuestas_dia)) |>
     ungroup()
-})
+}) |>
+  #haciendo factores los demo
+  mutate(grupo = factor(grupo, levels = unique(niveles_demo$nivel))) |>
+  arrange(match(segmento, segmentos_demo), grupo, dia)
 
 base_personas <- base_personas |>
   mutate(respondio = rf %in% respuestas$rf)

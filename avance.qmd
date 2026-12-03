@@ -98,6 +98,7 @@ card(
 
 ## Respuestas por demografía
 
+
 Revisa como avanza el encuestamiento a través de la variable demográfica de tu interés. 
 
 
@@ -222,6 +223,98 @@ contador_demo_jerarquia <- layout_column_wrap(
   ))
 )
 
+contador_demo_tiempo_laboral <- layout_column_wrap(
+  width = NULL,
+  style = css(grid_template_columns = "1fr 2fr"),
+  height = 410,
+  card(
+    full_screen = TRUE,
+    card_body(
+      avance_conteo_demo %>%
+        filter(segmento == "dem_tiempo_laboral") |> 
+        mutate(grupo = factor(grupo,levels = niveles_demo$nivel[niveles_demo$segmento=="dem_tiempo_laboral"])) |> 
+        hchart(type="pie",hcaes(x=grupo,y=respuestas),name="Tiempo de Trabajo") %>% 
+        hc_title(text="Respuestas por Tiempo de Trabajo")%>%
+        hc_plotOptions(pie=list(
+          innerSize="55%",
+          tooltip=list(pointFormat="{point.y:,.0f} ({point.percentage:.0f}%)"),
+          dataLabels=list(enabled=TRUE,
+                          format="{point.name}</br>{point.y:,.0f} ({point.percentage:.0f}%)"))
+          )%>%
+        hc_yAxis(title=list(text=""))%>%
+        hc_xAxis(title=list(text=""))%>%
+        hc_add_theme(hc_theme_tgo()) %>% 
+        hc_exporting(enabled=TRUE)
+  )),
+  card(
+    full_screen = TRUE,
+    card_body(
+     avance_diario_demo %>%
+       filter(segmento == "dem_tiempo_laboral") |> 
+       mutate(grupo = factor(grupo,levels = niveles_demo$nivel[niveles_demo$segmento=="dem_tiempo_laboral"])) |> 
+       mutate(time = dia %>% datetime_to_timestamp()) %>% 
+      hchart("spline", hcaes(x = time, y = respuestas_dia, group = grupo)) %>%
+      hc_title(text = "Respuestas por Tiempo de Trabajo") %>%
+      hc_subtitle(text = "Tendencia diaria") %>% 
+      hc_xAxis(type = "datetime", labels = list(format = "{value:%d-%b}"), title = list(text = "")) %>% 
+      hc_yAxis(title = list(text = "Cantidad de Respuestas")) %>%
+      hc_plotOptions(spline = list(
+        lineWidth = 2,
+        states = list(hover = list(lineWidth = 5)), #resalta la linea al pasar el mouse
+        marker = list(enabled = FALSE),
+        dataLabels=list(enabled=TRUE, format="<span style='color:{series.color}'>{point.y:.0f}</span>"))
+        ) %>% 
+      hc_add_theme(hc_theme_tgo()) %>% 
+      hc_exporting(enabled = TRUE)
+  ))
+)
+
+contador_demo_edad <- layout_column_wrap(
+  width = NULL,
+  style = css(grid_template_columns = "1fr 2fr"),
+  height = 410,
+  card(
+    full_screen = TRUE,
+    card_body(
+      avance_conteo_demo %>%
+        filter(segmento == "dem_edad") |> 
+        mutate(grupo = factor(grupo,levels = niveles_demo$nivel[niveles_demo$segmento=="dem_edad"])) |> 
+        hchart(type="pie",hcaes(x=grupo,y=respuestas),name="Tiempo de Trabajo") %>% 
+        hc_title(text="Respuestas por Edad")%>%
+        hc_plotOptions(pie=list(
+          innerSize="55%",
+          tooltip=list(pointFormat="{point.y:,.0f} ({point.percentage:.0f}%)"),
+          dataLabels=list(enabled=TRUE,
+                          format="{point.name}</br>{point.y:,.0f} ({point.percentage:.0f}%)"))
+          )%>%
+        hc_yAxis(title=list(text=""))%>%
+        hc_xAxis(title=list(text=""))%>%
+        hc_add_theme(hc_theme_tgo()) %>% 
+        hc_exporting(enabled=TRUE)
+  )),
+  card(
+    full_screen = TRUE,
+    card_body(
+     avance_diario_demo %>%
+       filter(segmento == "dem_edad") |> 
+       mutate(grupo = factor(grupo,levels = niveles_demo$nivel[niveles_demo$segmento=="dem_edad"])) |> 
+       mutate(time = dia %>% datetime_to_timestamp()) %>% 
+      hchart("spline", hcaes(x = time, y = respuestas_dia, group = grupo)) %>%
+      hc_title(text = "Respuestas por Edad") %>%
+      hc_subtitle(text = "Tendencia diaria") %>% 
+      hc_xAxis(type = "datetime", labels = list(format = "{value:%d-%b}"), title = list(text = "")) %>% 
+      hc_yAxis(title = list(text = "Cantidad de Respuestas")) %>%
+      hc_plotOptions(spline = list(
+        lineWidth = 2,
+        states = list(hover = list(lineWidth = 5)), #resalta la linea al pasar el mouse
+        marker = list(enabled = FALSE),
+        dataLabels=list(enabled=TRUE, format="<span style='color:{series.color}'>{point.y:.0f}</span>"))
+        ) %>% 
+      hc_add_theme(hc_theme_tgo()) %>% 
+      hc_exporting(enabled = TRUE)
+  ))
+)
+
 ```
 
 
@@ -234,8 +327,12 @@ navset_card_pill(
   nav_menu(title = "Seleccionar demográfico",
     nav_panel(title = "Género",
             contador_demo_genero),
+    nav_panel(title = "Edad",
+            contador_demo_edad),
     nav_panel(title = "Nivel Jerárquico",
-            contador_demo_jerarquia)
+            contador_demo_jerarquia),
+    nav_panel(title = "Tiempo de Trabajo",
+            contador_demo_tiempo_laboral)
 ))
 
 
@@ -243,9 +340,11 @@ navset_card_pill(
 
 
 
-## Avance real por país y área
+## Respuestas por áreas
 
-A diferencia de las variables anteriores, país y área están disponibles para el **100% de las personas invitadas**, por lo que aquí sí se puede calcular el % de avance real y su margen de error.
+
+Revisa como avanza el encuestamiento a través de tu jerarquía empresarial. 
+
 
 ```{r}
 #| label: tabla-base-personas

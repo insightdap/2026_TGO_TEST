@@ -1,0 +1,271 @@
+---
+title: "General"
+format:
+  html:
+    page-layout: full
+    
+execute:
+  echo: false
+---
+
+```{r}
+#| label: setup
+#| include: false
+
+library(dplyr)
+library(tidyr)
+library(purrr)
+library(forcats)
+library(stringr)
+library(arrow)
+library(highcharter)
+library(reactable)
+library(reactablefmtr)
+library(bslib)
+library(bsicons)
+
+source("R/theme_tgo.R")
+source("scripts/actualizar_metricas.R")
+
+fmt_pct <- function(x, digits = 0) paste0(format(round(x, digits), nsmall = digits), "%")
+
+global_total <- resultados_total |> filter(nivel == "global")
+dimension_total <- resultados_total |> filter(nivel == "dimension") |> arrange(desc(pct_alto))
+factor_total <- resultados_total |> filter(nivel == "factor") |> arrange(desc(pct_alto))
+pregunta_total <- resultados_total |> filter(nivel == "pregunta") |> arrange(orden_reporte)
+```
+
+## Resumen
+
+::: card
+```{r}
+#| label: kpis
+layout_column_wrap(
+  width = "240px",
+  value_box(
+    title = "Satisfacción global",
+    value = fmt_pct(global_total$pct_alto),
+    showcase = bsicons::bs_icon("emoji-smile"),
+    theme = "primary"
+  ),
+  value_box(
+    title = "NPS",
+    value = fmt_pct(nps_score),
+    showcase = bsicons::bs_icon("hand-thumbs-up"),
+    theme = "secondary"
+  ),
+    value_box(
+    title = "Dimensión fortaleza",
+    value = dimension_total$dimension[which.max(dimension_total$pct_alto)],
+    showcase = bsicons::bs_icon("graph-up"),
+    theme = "primary"
+  ),
+  value_box(
+    title = "Dimensión a priorizar",
+    value = dimension_total$dimension[which.min(dimension_total$pct_alto)],
+    showcase = bsicons::bs_icon("flag"),
+    theme = "secondary"
+  )
+)
+```
+:::
+
+## Resultados por dimensión
+
+```{r}
+#| label: gauges-dimensiones
+dims <- c("Integrar", "Desarrollar","Desempeñar", "Comprometer")
+
+layout_column_wrap(
+  width = 1/4,
+  gap = "0.2rem",
+  height = "220px",
+  !!!map(dims, \(d) card(
+    full_screen = TRUE,
+    card_body(hc_gauge_semaforo(dimension_total$pct_alto[dimension_total$dimension == d], d))
+  ))
+)
+```
+
+## Resultados por factor
+
+```{r}
+#| label: chart-factor
+
+datos_factor <- factor_total |>
+  filter(modelo == "estandar") |> 
+  arrange(desc(pct_alto)) |> 
+  mutate(color = tgo_color_semaforo(semaforo))
+
+card(
+  full_screen = TRUE,
+  card_body(
+    highchart() |>
+    hc_add_theme(hc_theme_tgo()) |>
+    hc_chart(zoomType = "x") |>
+    hc_xAxis(categories = datos_factor$factor) |>
+    hc_yAxis(title = list(text = ""), max = 100, 
+             labels = list(format = "{value}%")) |>
+    hc_add_series(data = datos_factor, hcaes(x = factor, y = round(pct_alto,0), color = color),type = "column", name = "Resultado", 
+                   showInLegend = FALSE,
+                   dataLabels = list(enabled = TRUE, format = "{point.y:.0f}%")) |>
+    hc_title(text = "Resultados por Factor") |> 
+    hc_tooltip(pointFormat = "<span style='color:{point.color}'>●</span> {series.name}: <b>{point.y:.0f}%</b>") |> 
+    hc_exporting(enabled = TRUE)
+  )
+)
+
+
+```
+
+## Resultados por preguntas
+
+:::: {.callout-tip collapse="true"}
+## Chart tip
+
+Para visualizar de mejor manera las preguntas, puedes hacer zoom en el gráfico sombreando el área donde se encuentran las barras de la gráfica y desplazarte hacia arriba o abajo usando el scrollbar que se habilita.
+
+::: centrado
+{{< video imag/chart_tip1.mp4 width="600" height="250" >}}
+:::
+::::
+
+```{r}
+#| label: chart-preguntas
+
+datos_pregunta <- pregunta_total |>
+  filter(modelo == "estandar") |> 
+  # arrange(desc(pct_alto)) |> 
+  mutate(color = tgo_color_semaforo(semaforo))
+
+card(
+  full_screen = TRUE,
+  card_body(
+    highchart() |>
+    hc_add_theme(hc_theme_tgo()) |>
+    hc_chart(zoomType = "x") |>
+    hc_xAxis(categories = datos_pregunta$pregunta) |>
+    hc_yAxis(title = list(text = ""), max = 100, 
+             labels = list(format = "{value}%")) |>
+    hc_add_series(data = datos_pregunta, hcaes(x = pregunta, y = round(pct_alto,0), color = color),type = "bar", name = "Resultado", 
+                   showInLegend = FALSE,
+                   dataLabels = list(enabled = TRUE, format = "{point.y:.0f}%")) |>
+    hc_title(text = "Resultados por Pregunta") |> 
+    hc_tooltip(pointFormat = "<span style='color:{point.color}'>●</span> {series.name}: <b>{point.y:.0f}%</b>") |> 
+    hc_scrollbar(enabled = TRUE) |> 
+    hc_exporting(enabled = TRUE)
+  )
+)
+
+```
+
+## Employee Net Promoter Score (eNPS)
+
+```{r}
+#| label: chart-nps
+niveles_nps <- c("Promotores", "Pasivos", "Detractores")
+colores_nps <- c(Promotores = "#1a9850", Pasivos = "#fee08b", Detractores = "#d73027")
+
+datos_nps <- nps_resumen |> mutate(categoria_nps = factor(categoria_nps, levels = niveles_nps)) |> arrange(categoria_nps)
+
+layout_column_wrap(
+  height = "230px",
+  card(
+    full_screen = TRUE,
+      highchart() |>
+        hc_add_theme(hc_theme_tgo()) |>
+        hc_chart(type = "gauge", marginTop = 0, marginBottom = 0, spacing = c(0, 0, 0, 0)) |>
+        hc_pane(
+          startAngle = -90, endAngle = 90, background = NULL,
+          center = c("50%", "75%"), size = "110%"
+        ) |>
+        hc_yAxis(
+          min = -100, max = 100,
+          # El gauge simple no soporta stops (solo solidgauge); se usan plotBands
+          plotBands = list(
+            list(from = -100, to = 0,  color = "#d73027", thickness = "25%"),
+            list(from = 0,    to = 70, color = "#fee08b", thickness = "25%"),
+            list(from = 70,   to = 100, color = "#1a9850", thickness = "25%")
+          ),
+          tickPositions = c(-100, 0, 100),
+          tickLength = 0, minorTickLength = 0,
+          labels = list(distance = 15, format = "{value}", style = list(fontSize = "9px"))
+        ) |>
+        hc_add_series(
+          name = "eNPS", data = list(round(nps_score, 0)),
+          dial = list(radius = "80%", baseWidth = 8, rearLength = 0,
+                      backgroundColor = tgo_colors[["navy"]]),
+          pivot = list(radius = 6, backgroundColor = tgo_colors[["navy"]]),
+          dataLabels = list(
+            useHTML = TRUE, borderWidth = 0, y = 25,
+            format = paste0(
+              "<div style='text-align:center;'>",
+              "<span style='font-size:26px;font-weight:600;'>{y}%</span><br>",
+              "<span style='font-size:14px;color:#666;'>eNPS</span></div>"
+            )
+          )
+        ) |>
+        hc_tooltip(enabled = FALSE)
+  ),
+    card(
+    full_screen = TRUE,
+    card_body(
+      datos_nps %>%
+        hchart("column", hcaes(y = pct, z = n, group = categoria_nps, color = colores_nps),
+               showInLegend = FALSE) %>%
+        hc_chart(inverted = TRUE,polar = TRUE) %>%
+        hc_pane(innerSize = "20%") %>% 
+        hc_title(text = "eNPS") %>%
+        hc_subtitle(text = "Segmentos de Respuestas") %>%
+        hc_xAxis(title = list(text = ""),gridLineWidth = 0,lineWidth = 0,labels = list(enabled = FALSE)) %>% 
+        hc_yAxis(title = list(text = ""),ceiling = 100, labels = list(enabled = FALSE),
+                 gridLineWidth = 0) %>%
+        # hc_colors(c("#d73027","#fee08b","#1a9850"))%>%
+        hc_plotOptions(column=list(
+          stacking = "normal",
+          dataLabels=list(enabled=TRUE, format="{point.name}</br>{point.y:.0f} % ({point.z:.0f})"))) %>% 
+        hc_tooltip(headerFormat = "", 
+        pointFormat = "<span style='color:{point.color}'>●</span> {series.name}: <b>{point.y:.0f} % 
+                   ({point.z:.0f})") %>% 
+        hc_add_theme(hc_theme_tgo()) %>% 
+        hc_exporting(enabled = TRUE)
+  )),
+  card(
+    class = "border-0 shadow-none bg-transparent",
+    card_body(
+      class = "p-0",
+      tags$img(
+        src = "imag/nps-reference1.png",
+        style = "width:100%; height:100%; object-fit:contain;"
+      )
+    )
+  )
+)
+
+
+```
+
+```{r}
+
+layout_column_wrap(
+  width = 1,
+  height = 340,
+  card(
+    full_screen = TRUE,
+    card_body(
+      nps_numeros |> 
+        hchart("column", hcaes(x = nps_question, y = pct, z = n,color = color_nps), name = "Respuestas") %>%
+        hc_title(text = "Employee Net Promoter Score") %>%
+        hc_subtitle(text = "Frecuencias por Nivel de Respuesta") %>%
+        hc_xAxis(title = list(text = "Escala de Respuestas")) %>% 
+        hc_yAxis(title = list(text = "Porcentaje / Respuestas"),ceiling = 100, labels = list(format = "{text}%")) %>%
+        hc_plotOptions(column=list(
+          dataLabels=list(enabled=TRUE, format="{point.name}</br>{point.y:.0f} % ({point.z:.0f})"))) %>% 
+        hc_tooltip(pointFormat = "<span style='color:{point.color}'>●</span> {series.name}: <b>{point.y:.0f} % 
+                   ({point.z:.0f})") %>% 
+        hc_add_theme(hc_theme_tgo()) %>% 
+        hc_exporting(enabled = TRUE)
+  ))
+)
+
+```

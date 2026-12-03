@@ -8,7 +8,7 @@ website:
   page-footer:
     left: "Desarrollado por [Insight Data Analitycs Partners](https://insightdap.com/)."
     right: "&copy; Copyright 2026"
-    background: "#00acac"
+    background: "#FFFFFF"
   
   navbar:
     logo: "imag/tgo_logo.png" 
@@ -17,10 +17,27 @@ website:
         text: Inicio
       - href: avance.qmd
         text: Avance
-      - href: resultados.qmd
-        text: Resultados
-      - href: metodologia.qmd
-        text: Metodología
+      - text: Resultados
+        menu:
+          - text: General
+            href: resultados_general.qmd
+          - text: Demografía
+            href: resultados_dem_genero.qmd
+      - text: Metodología
+        href: metodologia.qmd
+        
+  sidebar:
+    - id: demografia
+      title: "Demografía"
+      style: "floating"
+      background: "#E1FAFA"
+      contents:
+        - text: "Género"
+          href: resultados_dem_genero.qmd
+        - text: "Jerarquía"
+          href: resultados_dem_jerarquia.qmd
+        - text: "Tiempo de Trabajo"
+          href: resultados_dem_tiempo_laboral.qmd
 
 format:
   html:
@@ -31,9 +48,11 @@ format:
     toc: false
     toc-location: body
     toc-title: "Contenido"
+    grid:
+      sidebar-width: 150px
     page-layout: full
 
-editor: visual
+editor: source
 
 execute:
   echo: false

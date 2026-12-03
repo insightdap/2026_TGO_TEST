@@ -1,22 +1,197 @@
 ---
-title: "Metodología"
+title: "Metodología de evaluación"
 ---
 
+# Introducción
 
-## Reglas generales
+**Tu Gente Opina** es un modelo de evaluación desarrollado por **Insight Data Analytics Partners** para conocer la percepción de los colaboradores sobre su entorno de trabajo, su nivel de satisfacción y su grado de conexión y compromiso con la organización.
 
-- **Escala de respuesta**: cada pregunta se responde en una escala de 1 a 5. Las respuestas vacías se excluyen del cálculo de porcentajes (no se tratan como "1").
-- **Bandas de favorabilidad**: 1-2 = bajo, 3 = medio, 4-5 = alto. La mayoría de los gráficos reportan el **% alto**.
-- **Promedios por dimensión/factor/global**: se calculan siempre a partir de las respuestas individuales que componen el grupo (no como promedio de promedios).
-- **Semáforo de color**: los puntos de corte se calibran con el promedio (`media_global`) y la desviación estándar (`sd_global`) del % alto de las **50 preguntas estándar** del modelo:
+El modelo está basado en el enfoque del **Employee Journey (Viaje del Colaborador)**, que considera que la experiencia laboral evoluciona continuamente a través de diferentes etapas de interacción entre las personas y la organización.
 
-  - Rojo: por debajo de `media_global - sd_global`
-  - Naranja: entre `media_global - sd_global` y `media_global`
-  - Amarillo: entre `media_global` y `media_global + sd_global`
-  - Verde: por encima de `media_global + sd_global`
+La evaluación permite identificar fortalezas y oportunidades de mejora en la experiencia del colaborador, proporcionando información para orientar iniciativas que contribuyan al desarrollo de una cultura organizacional positiva, la satisfacción laboral, la productividad y la retención del talento.
 
-- **Tamaño mínimo de grupo**: los resultados segmentados (incluido el exportable de Excel) solo se muestran si el grupo tiene **5 o más** respuestas válidas.
-- **Margen de error** (dashboard de avance): se calcula con corrección por población finita, 95% de confianza y proporción conservadora (p = 0.5).
-- **Cobertura de segmentación en Avance**: género, jerarquía, tiempo laboral y edad solo se capturan al responder la encuesta, por lo que el avance solo puede expresarse como **conteo de respuestas** por esas variables (no como % del universo). El % de avance real sí puede calcularse por **país** y **área**, disponibles para el 100% de las personas invitadas.
-- **Exportable de Excel**: la matriz de preguntas × demográficos reporta únicamente el **% alto (4-5)**.
+# Modelo de evaluación
+
+## Employee Journey
+
+La metodología contempla cuatro dimensiones que representan los principales componentes de la experiencia del colaborador:
+
+::: {#fig-employee-journey}
+![](imag/employee-journey.png){fig-alt="Modelo Employee Journey con las cuatro dimensiones de evaluación" width="50%"}
+
+Modelo de evaluación basado en el viaje del colaborador.
+:::
+
+### 1. Integrar
+
+Evalúa la experiencia de incorporación y adaptación de las personas a la organización. Considera aspectos como la disponibilidad de herramientas de trabajo, claridad de objetivos, procesos de inducción, acompañamiento y apoyo del equipo.
+
+### 2. Desarrollar
+
+Analiza las condiciones que favorecen el crecimiento profesional y personal de los colaboradores. Incluye oportunidades de aprendizaje, capacitación, evaluación del desempeño, reconocimiento, compensación, beneficios y trabajo en equipo.
+
+### 3. Desempeñar
+
+Evalúa los factores que permiten desarrollar las actividades laborales en un entorno adecuado. Considera el liderazgo, la comunicación interna, la autonomía, la alineación con los objetivos organizacionales, el bienestar y las condiciones del ambiente de trabajo.
+
+### 4. Comprometer
+
+Mide el grado de conexión emocional y profesional de los colaboradores con la organización. Considera el sentido de pertenencia, la identificación con los valores institucionales, la motivación, el reconocimiento y la valoración personal y profesional.
+
+Estas dimensiones se encuentran relacionadas entre sí y deben interpretarse como componentes complementarios de la experiencia laboral.
+
+# Escala de evaluación
+
+## Escala Likert de cinco puntos
+
+Las preguntas de la encuesta utilizan una **escala Likert de cinco puntos (1 a 5)**, mediante la cual los colaboradores expresan su nivel de acuerdo o desacuerdo con las afirmaciones planteadas.
+
+| Valor | Interpretación |
+|:---:|---|
+| **1** | Totalmente en desacuerdo |
+| **2** | En desacuerdo |
+| **3** | Ni de acuerdo ni en desacuerdo |
+| **4** | De acuerdo |
+| **5** | Totalmente de acuerdo |
+
+Los valores representan diferentes niveles de percepción sobre los aspectos evaluados. Las respuestas permiten identificar tanto las experiencias positivas como aquellas que representan oportunidades de mejora.
+
+# Indicador de favorabilidad
+
+## ¿Cómo se calcula la favorabilidad?
+
+Para facilitar la interpretación de los resultados, se utiliza el indicador de **favorabilidad**, que representa la proporción de respuestas positivas obtenidas en cada pregunta o grupo evaluado.
+
+Se consideran respuestas favorables aquellas que corresponden a los valores **4 (De acuerdo) y 5 (Totalmente de acuerdo)** de la escala Likert.
+
+La favorabilidad se calcula mediante la siguiente expresión:
+
+$$
+Favorabilidad(\%) =
+\frac{N_{4}+N_{5}}
+{N_{\text{respuestas válidas}}}
+\times 100
+$$
+
+Donde:
+
+- $N_4$: cantidad de respuestas con valor 4.
+- $N_5$: cantidad de respuestas con valor 5.
+- $N_{\text{respuestas válidas}}$: total de respuestas válidas para la pregunta evaluada.
+
+### Interpretación de las respuestas
+
+| Categoría | Valores | Interpretación |
+|---|:---:|---|
+| Favorables | 4 y 5 | De acuerdo y totalmente de acuerdo. |
+| Intermedias | 3 | Ni de acuerdo ni en desacuerdo. |
+| No favorables | 1 y 2 | En desacuerdo y totalmente en desacuerdo. |
+
+::: {.callout-note}
+La favorabilidad mide la proporción de respuestas positivas.
+
+Por ejemplo, una favorabilidad del **80%** significa que ocho de cada diez respuestas válidas corresponden a las categorías 4 y 5.
+:::
+
+# Semáforo de favorabilidad
+
+## Clasificación de resultados
+
+Los gráficos incorporan un sistema de colores tipo semáforo para facilitar la identificación visual de los resultados y distinguir los niveles de favorabilidad.
+
+La clasificación utiliza como referencia la **media global (`media_global`)** y la **desviación estándar global (`sd_global`)** de la favorabilidad de las 50 preguntas del modelo estándar.
+
+Los rangos se establecen de la siguiente manera:
+
+| Color | Criterio estadístico | Interpretación |
+|:---:|---|---|
+| <span class="semaforo rojo"></span> **Rojo** | Menor que `media_global - sd_global` | Resultado relativamente bajo respecto al comportamiento global. |
+| <span class="semaforo naranja"></span> **Naranja** | Desde `media_global - sd_global` hasta antes de `media_global` | Resultado por debajo de la referencia global. |
+| <span class="semaforo amarillo"></span> **Amarillo** | Desde `media_global` hasta `media_global + sd_global` | Resultado alrededor de la referencia global o superior a ella. |
+| <span class="semaforo verde"></span> **Verde** | Mayor que `media_global + sd_global` | Resultado relativamente alto respecto a la referencia global. |
+
+### Representación de los rangos
+
+$$
+\begin{aligned}
+Rojo &: F < \mu - \sigma \\
+Naranja &: \mu - \sigma \leq F < \mu \\
+Amarillo &: \mu \leq F \leq \mu + \sigma \\
+Verde &: F > \mu + \sigma
+\end{aligned}
+$$
+
+Donde:
+
+- $F$: favorabilidad del resultado evaluado.
+- $\mu$: media global de favorabilidad.
+- $\sigma$: desviación estándar global de favorabilidad.
+
+::: {.callout-important}
+**¿Cómo interpretar los colores?**
+
+El semáforo permite identificar visualmente qué resultados se encuentran por debajo, alrededor o por encima del comportamiento general de la evaluación.
+
+Esta clasificación es **relativa y estadística**, ya que depende de la media y desviación estándar globales. Por tanto, los colores no representan niveles universales de satisfacción ni puntos de corte absolutos de desempeño organizacional.
+
+Un resultado en rojo señala una oportunidad de atención en comparación con el conjunto de resultados evaluados, mientras que uno en verde representa un resultado destacado respecto a esa misma referencia.
+
+:::
+
+# Presentación de resultados
+
+## Resultados por grupos y tamaño de respuesta
+
+Para facilitar la lectura de los resultados y evitar interpretaciones basadas en cantidades muy pequeñas de respuestas, los gráficos presentan información únicamente para grupos que cuentan con **cinco o más respuestas**.
+
+Este criterio establece un mínimo de respuestas para la visualización de resultados desagregados.
+
+Se deben considerar los siguientes aspectos:
+
+- Los grupos con menos de cinco respuestas no se muestran de manera individual.
+- Los resultados presentados corresponden a grupos que cumplen con el mínimo establecido.
+- El número de respuestas debe considerarse al comparar los resultados entre diferentes áreas, equipos o segmentos de la organización.
+- Cuando los tamaños de los grupos son diferentes, un mismo porcentaje puede representar cantidades distintas de colaboradores.
+
+::: {.callout-note}
+La ausencia de un grupo en los gráficos no significa que no existan respuestas, sino que no alcanza el mínimo definido para su visualización.
+
+:::
+
+## Cómo interpretar los resultados
+
+Para realizar una lectura adecuada de los gráficos, se recomienda considerar los siguientes aspectos:
+
+### Favorabilidad general
+
+Permite identificar la proporción de respuestas positivas y conocer la percepción predominante de los colaboradores sobre el aspecto evaluado.
+
+### Comparación entre dimensiones
+
+Facilita reconocer cuáles de las cuatro dimensiones del Employee Journey presentan mejores resultados y cuáles concentran mayores oportunidades de mejora.
+
+### Comparación entre factores e indicadores
+
+Permite profundizar en los elementos específicos que explican el comportamiento de cada dimensión, identificando aspectos concretos de la experiencia laboral que requieren atención.
+
+### Comparación entre áreas o grupos
+
+Ayuda a reconocer diferencias en la percepción de los colaboradores según los grupos organizacionales disponibles, siempre considerando el tamaño de las respuestas y la referencia estadística utilizada.
+
+### Identificación de oportunidades de mejora
+
+Los resultados con menor favorabilidad permiten orientar el análisis hacia aquellos aspectos en los que la organización puede fortalecer sus prácticas, procesos y condiciones de trabajo.
+
+
+# Enfoque para la mejora continua
+
+**Tu Gente Opina™** busca convertir la percepción de los colaboradores en información útil para la toma de decisiones.
+
+Más allá de identificar resultados favorables o desfavorables, el propósito de la evaluación es reconocer las fortalezas de la experiencia laboral y detectar oportunidades para mejorarla.
+
+La información obtenida permite orientar acciones relacionadas con el liderazgo, la comunicación, el desarrollo profesional, el reconocimiento, el bienestar y el compromiso organizacional.
+
+::: {.callout-tip appearance="minimal"}
+**Medir la experiencia del colaborador es el primer paso para comprenderla y mejorarla.**
+:::
 

@@ -6,7 +6,13 @@
 .navbar-brand, .navbar-nav .nav-link {
   color: #ffffff !important;
 }
+
+/* Menu Hover */
 .navbar-nav .nav-link:hover {
+  color: #00acac !important;
+}
+/* Menu Activo */
+.navbar-nav > li a.active {
   color: #00acac !important;
 }
 
@@ -14,6 +20,7 @@
   border: 1px solid #c6c6c6;
   border-radius: 0.5rem;
   box-shadow: none;
+  background: #FFFFFF;
 }
 
 .bslib-card .bslib-navs-card-title {
@@ -46,31 +53,80 @@
     text-decoration: none;
 }
 
-/* estilo menu */
-.dropdown-menu {
+/* Dropdown del navbar */
+/* default */
+.navbar .dropdown-menu > li > a {
+   border-radius: 10px;
+   padding: 8px 14px;
+   font-weight: 500;
+   transition: all 0.2s ease;
+   width: 100%;
+}
+
+.navbar .dropdown-menu {
   background-color: rgba(255, 255, 255, 0.30);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
-}
-/* sombra de seleccion del menu */
-.dropdown-menu > li > a:hover {
-  background-color: #252036;
-  color: #ffffff;
-}
-
-/* estilo cuando el menu esta activo */
-.dropdown-menu > li > a.active {
-  background-color: #252036;
-  color: #ffffff;
+  
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+  
+  padding: 10px;
+  text-align: center;
+  text-decoration: none;
+  
+  animation: aparecerMenu 0.25s ease;
 }
 
-.dropdown-item, .dropdown-menu>li>a {
-    display: block;
-    width: 100%;
-    padding: 0.25rem 1rem;
-    text-align: center;
-    text-decoration: none;
+/* animacion */
+
+@keyframes aparecerMenu {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Hover */
+.navbar .dropdown-menu > li > a:hover {
+  background-color: #fcbf2f;
+  color: #ffffff;
+  transform: translateX(4px);
+}
+
+.navbar .dropdown-menu > li > a.active {
+  background-color: #252036 ;
+  color: #fcbf2f ;
+  transform: translateX(4px);
+}
+
+
+/* Dropdown dentro de cards (bslib: li > a, sin .dropdown-item) */
+.card .nav-pills .dropdown-menu {
+  background-color: #ffffff;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+  padding: 0.25rem 0;
+}
+.card .nav-pills .dropdown-menu > li > a {
+  display: block;
+  width: 100%;
+  padding: 0.25rem 1rem;
+  text-align: center;
+  text-decoration: none;
+  color: #252036;
+}
+.card .nav-pills .dropdown-menu > li > a:hover {
+  background-color: #e6f7f7;
+  color: #252036;
+}
+.card .nav-pills .dropdown-menu > li > a.active {
+  background-color: #00acac;
+  color: #ffffff;
 }
 
 .value-box {
@@ -134,6 +190,44 @@ h1, h2, h3 {
   font-weight: 700;
   color: #252036;
   font-size: 0.8rem;
+}
+
+.tgo-hero-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2.5rem;
+}
+
+.tgo-hero-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.tgo-hero-image {
+  flex: 0 0 280px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 200px;
+  border-radius: 1rem;
+/*  background: rgba(255, 255, 255, 0.06); */
+/*  border: 1px solid rgba(255, 255, 255, 0.15); */
+  background: transparent;
+  border: none;
+  overflow: hidden;
+}
+
+.tgo-hero-image img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  padding: 1rem;
+}
+
+@media (max-width: 800px) {
+  .tgo-hero-main { flex-direction: column; align-items: flex-start; }
+  .tgo-hero-image { flex-basis: auto; width: 100%; }
 }
 
 .tgo-hero-kicker {
@@ -211,3 +305,89 @@ h1, h2, h3 {
 .nav-footer {
   font-weight: bold;
 }
+
+
+.centrado { 
+  display: flex; justify-content: center; }
+  
+  
+
+/* Card en pantalla completa por encima del sidebar y navbar de Quarto */
+body:has(.card[data-full-screen="true"]) #quarto-sidebar,
+body:has(.card[data-full-screen="true"]) #quarto-margin-sidebar,
+body:has(.card[data-full-screen="true"]) .sidebar,
+body:has(.card[data-full-screen="true"]) .headroom,
+body:has(.card[data-full-screen="true"]) #quarto-header {
+  z-index: 0 !important;
+}
+
+#bslib-full-screen-overlay {
+  z-index: 2000 !important;
+}
+
+.card[data-full-screen="true"] {
+  z-index: 2001 !important;
+}
+
+
+/* ==========================================
+   METODOLOGÍA - TU GENTE OPINA
+   ========================================== */
+
+/* Indicadores del semáforo */
+.semaforo {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  margin-right: 5px;
+  vertical-align: middle;
+}
+
+.semaforo.rojo {
+  background-color: #DC5555;
+}
+
+.semaforo.naranja {
+  background-color: #E99440;
+}
+
+.semaforo.amarillo {
+  background-color: #E9C84A;
+}
+
+.semaforo.verde {
+  background-color: #45A66A;
+}
+
+/* Tablas */
+#quarto-content table {
+  font-size: 0.91rem;
+}
+
+#quarto-content table th {
+  font-weight: 600;
+}
+
+/* Separación entre secciones */
+#quarto-content h1 {
+  margin-top: 2.5rem;
+  margin-bottom: 1.2rem;
+}
+
+#quarto-content h2 {
+  margin-top: 1.8rem;
+  margin-bottom: 1rem;
+}
+
+/* Fórmulas */
+.math.display {
+  margin: 1.5rem 0;
+}
+
+/* Callouts */
+.callout {
+  border-radius: 8px;
+}
+
+
